@@ -6,6 +6,7 @@ import Container from "@/components/Container/Container";
 import Typography from "@/components/Typography/Typography";
 import Button from "@/components/Button/Button";
 import AnimateOnScroll from "@/components/AnimateOnScroll/AnimateOnScroll";
+import AuthAwareActions from "@/components/AuthAwareActions/AuthAwareActions";
 
 import glass from "@/assets/svgs/glass.svg";
 import book from "@/assets/svgs/book.svg";
@@ -212,35 +213,37 @@ export default function HowItWorksPage() {
                 Join thousands of EV drivers and hosts already using EVSetu for
                 smarter, simpler charging.
               </Typography>
-              <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <Link href="/signup?role=driver">
-                  <Button
-                    text="Join as Driver"
-                    bg="#d9f99d"
-                    color="#365314"
-                    hoverBg="#bef264"
-                    variant="lg"
-                    className="w-full sm:w-auto"
-                  />
-                </Link>
-                <Link href="/signup?role=host">
-                  <Button
-                    text="Join as Host"
-                    bg="transparent"
-                    color="#FFFFFF"
-                    hoverBg="rgba(255,255,255,0.1)"
-                    variant="lg"
-                    boxShadow="inset 0 0 0 1.5px #FFFFFF"
-                    className="w-full sm:w-auto"
-                  />
-                </Link>
-              </div>
-              <Typography variant="chip" className="text-white/60 mt-6">
-                Already have an account?{" "}
-                <Link href="/login" className="text-[#d9f99d] hover:underline">
-                  Login here
-                </Link>
-              </Typography>
+              <AuthAwareActions className="flex flex-col items-center">
+                <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                  <Link href="/signup?role=driver">
+                    <Button
+                      text="Join as Driver"
+                      bg="#d9f99d"
+                      color="#365314"
+                      hoverBg="#bef264"
+                      variant="lg"
+                      className="w-full sm:w-auto"
+                    />
+                  </Link>
+                  <Link href="/signup?role=host">
+                    <Button
+                      text="Join as Host"
+                      bg="transparent"
+                      color="#FFFFFF"
+                      hoverBg="rgba(255,255,255,0.1)"
+                      variant="lg"
+                      boxShadow="inset 0 0 0 1.5px #FFFFFF"
+                      className="w-full sm:w-auto"
+                    />
+                  </Link>
+                </div>
+                <Typography variant="chip" className="text-white/60 mt-6">
+                  Already have an account?{" "}
+                  <Link href="/login" className="text-[#d9f99d] hover:underline">
+                    Login here
+                  </Link>
+                </Typography>
+              </AuthAwareActions>
             </div>
           </AnimateOnScroll>
         </div>

@@ -14,6 +14,7 @@ interface ButtonProps {
   type?: "button" | "submit" | "reset";
   icon?: React.ReactNode;
   iconPosition?: "left" | "right";
+  disabled?: boolean;
 }
 
 const Button: React.FC<ButtonProps> = ({
@@ -27,7 +28,8 @@ const Button: React.FC<ButtonProps> = ({
   className = "",
   type = "button",
   icon,
-  iconPosition = "right"
+  iconPosition = "right",
+  disabled = false
 }) => {
 
   const paddingClasses =
@@ -39,6 +41,7 @@ const Button: React.FC<ButtonProps> = ({
     <button
       onClick={onClick}
       type={type}
+      disabled={disabled}
       style={{
         backgroundColor: bg,
         color: color,
@@ -46,7 +49,7 @@ const Button: React.FC<ButtonProps> = ({
         letterSpacing: "0",
         border: "none",
         borderRadius: "8px",
-        cursor: "pointer",
+        cursor: disabled ? "not-allowed" : "pointer",
         boxShadow,
         transition: "background-color 0.3s",
       }}

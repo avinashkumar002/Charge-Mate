@@ -8,6 +8,12 @@ export interface Booking {
   total_price: number;
   status: "pending" | "confirmed" | "completed" | "cancelled";
   created_at: string | Date;
+  review?: {
+    id: string;
+    content: string;
+    sentiment: "positive" | "negative";
+    created_at: string | Date;
+  } | null;
   charger?: {
     id: string;
     title: string;

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
@@ -12,11 +12,19 @@ import EmailIcon from "@/assets/svgs/EmailIcon";
 import { loginSchema, LoginFormValues } from "@/schemas/authSchema";
 import { supabase } from "@/lib/supabase/client";
 import Spinner from "@/components/Spinner/Spinner";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { user, isAuthenticated, loading: authLoading } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!authLoading && isAuthenticated && user) {
+      router.replace(user.role === "host" ? "/host" : "/driver");
+    }
+  }, [authLoading, isAuthenticated, router, user]);
 
   const {
     register,
@@ -65,6 +73,14 @@ export default function LoginPage() {
       setIsLoading(false);
     }
   };
+
+  if (authLoading || (isAuthenticated && user)) {
+    return (
+      <section className="min-h-screen flex items-center justify-center">
+        <Spinner size="lg" color="#365314" />
+      </section>
+    );
+  }
 
   return (
     <section className="min-h-screen flex items-center justify-center py-12 px-4">

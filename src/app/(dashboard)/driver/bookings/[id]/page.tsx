@@ -1,5 +1,5 @@
 "use client";
-import { use } from "react";
+import { use, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -11,11 +11,28 @@ import ProtectedRoute from "@/components/ProtectedRoute/ProtectedRoute";
 import { useGetBookingByIdQuery, useCancelBookingMutation } from "@/store/services/bookingApi";
 import toast from "react-hot-toast";
 // import { useDriverBookingRealtime } from "@/hooks/useBookingRealtime";
-import { useAuth } from "@/hooks/useAuth";
 import { markAsSelfMutated } from "@/lib/realtimeUtils";
+import { useCreateChargerReviewMutation } from "@/store/services/reviewApi";
+import type { Review } from "@/types/review";
 
 interface PageProps {
   params: Promise<{ id: string }>;
+}
+
+function getReviewErrorMessage(error: unknown) {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "data" in error &&
+    typeof error.data === "object" &&
+    error.data !== null &&
+    "error" in error.data &&
+    typeof error.data.error === "string"
+  ) {
+    return error.data.error;
+  }
+
+  return "Could not submit your review. Please try again.";
 }
 
 export default function BookingDetailsPage({ params }: PageProps) {
@@ -23,11 +40,34 @@ export default function BookingDetailsPage({ params }: PageProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isNew = searchParams.get("new") === "true";
-  const { user } = useAuth();
+  const [reviewContent, setReviewContent] = useState("");
+  const [submittedReview, setSubmittedReview] = useState<Review | null>(null);
 
-  const { data: booking, isLoading, isError } = useGetBookingByIdQuery(id);
+  const { data: booking, isLoading, isError } = useGetBookingByIdQuery(id, {
+    pollingInterval: 60_000,
+    refetchOnMountOrArgChange: true,
+  });
   const [cancelBooking, { isLoading: isCancelling }] = useCancelBookingMutation();
+  const [createReview, { isLoading: isSubmittingReview }] =
+    useCreateChargerReviewMutation();
 
+  const handleReviewSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!booking?.charger_id) return;
+
+    try {
+      const result = await createReview({
+        chargerId: booking.charger_id,
+        bookingId: booking.id,
+        content: reviewContent,
+      }).unwrap();
+      setSubmittedReview(result.review);
+      setReviewContent("");
+      toast.success("Your review was submitted");
+    } catch (error) {
+      toast.error(getReviewErrorMessage(error));
+    }
+  };
 
   const handleCancel = async () => {
   if (!confirm("Are you sure you want to cancel this booking?")) return;
@@ -91,6 +131,7 @@ export default function BookingDetailsPage({ params }: PageProps) {
   };
 
   const canCancel = ["pending", "confirmed"].includes(booking.status);
+  const review = booking.review ?? submittedReview;
 
   return (
     <ProtectedRoute allowedRole="driver">
@@ -215,6 +256,76 @@ export default function BookingDetailsPage({ params }: PageProps) {
                 </div>
               </div>
             </div>
+
+            {booking.status === "completed" && (
+              <div className="bg-white rounded-2xl p-6 md:p-8 border border-[#E5E5E5] mb-6">
+                <Typography variant="h4" weight={600} className="text-black-900 mb-2">
+                  Charger Review
+                </Typography>
+                {review ? (
+                  <div>
+                    <div className="flex items-center gap-2 mb-3">
+                      <span
+                        className={`px-3 py-1 rounded-full text-sm font-medium capitalize ${
+                          review.sentiment === "positive"
+                            ? "bg-green-100 text-green-700"
+                            : "bg-red-100 text-red-700"
+                        }`}
+                      >
+                        {review.sentiment} feedback
+                      </span>
+                      <Typography variant="chip" className="text-black-500">
+                        AI sentiment
+                      </Typography>
+                    </div>
+                    <Typography variant="para" className="text-black-700 whitespace-pre-wrap">
+                      {review.content}
+                    </Typography>
+                  </div>
+                ) : (
+                  <form onSubmit={handleReviewSubmit}>
+                    <Typography variant="para" className="text-black-600 mb-4">
+                      How was your charging experience? AI will classify your feedback as positive or negative.
+                    </Typography>
+                    <label htmlFor="charger-review" className="sr-only">
+                      Your charger experience
+                    </label>
+                    <textarea
+                      id="charger-review"
+                      value={reviewContent}
+                      onChange={(event) => setReviewContent(event.target.value)}
+                      minLength={10}
+                      maxLength={2000}
+                      required
+                      rows={4}
+                      placeholder="Share details about your charging experience (10–2000 characters)"
+                      className="w-full resize-y rounded-xl border border-[#D4D4D4] p-3 text-black-900 outline-none focus:border-[#65A30D]"
+                    />
+                    <div className="mt-3 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
+                      <Typography variant="chip" className="text-black-500">
+                        {reviewContent.length}/2000 characters
+                      </Typography>
+                      <Button
+                        text={isSubmittingReview ? "Analyzing..." : "Submit Review"}
+                        type="submit"
+                        bg="#d9f99d"
+                        color="#101010"
+                        hoverBg="#bef264"
+                        variant="sm"
+                        disabled={
+                          isSubmittingReview || reviewContent.trim().length < 10
+                        }
+                        icon={
+                          isSubmittingReview ? (
+                            <Spinner size="sm" color="#365314" />
+                          ) : undefined
+                        }
+                      />
+                    </div>
+                  </form>
+                )}
+              </div>
+            )}
 
             {/* Actions */}
             <div className="flex flex-col sm:flex-row gap-3">

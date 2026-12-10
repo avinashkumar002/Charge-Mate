@@ -1,5 +1,5 @@
 "use client";
-import { useState, useMemo, use } from "react";
+import { useState, useMemo, use, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import Container from "@/components/Container/Container";
@@ -11,6 +11,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useGetChargerByIdQuery } from "@/store/services/chargerApi";
 import { useCreateBookingMutation } from "@/store/services/bookingApi";
 import { generateTimeSlots, calculateBookingPrice } from "@/schemas/bookingSchema";
+import { BOOKING_TIME_ZONE, getUpcomingTimeSlots } from "@/lib/bookingTime";
 import { CHARGER_TYPES } from "@/schemas/chargerSchema";
 import toast from "react-hot-toast";
 
@@ -31,28 +32,53 @@ export default function BookChargerPage({ params }: PageProps) {
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
   const [error, setError] = useState("");
+  const [currentTime, setCurrentTime] = useState(() => Date.now());
 
-  // Generate available time slots
+  useEffect(() => {
+    const interval = window.setInterval(() => setCurrentTime(Date.now()), 30_000);
+    return () => window.clearInterval(interval);
+  }, []);
+
   const timeSlots = useMemo(() => {
     if (!charger) return [];
-    return generateTimeSlots(charger.available_start, charger.available_end);
-  }, [charger]);
-
-  // Calculate price
-  const totalPrice = useMemo(() => {
-    if (!startTime || !endTime || !charger) return 0;
-    return calculateBookingPrice(startTime, endTime, charger.price_per_hour);
-  }, [startTime, endTime, charger]);
+    const allSlots = generateTimeSlots(charger.available_start, charger.available_end);
+    return getUpcomingTimeSlots(dateParam, allSlots, new Date(currentTime));
+  }, [charger, dateParam, currentTime]);
 
   // Filter end time options (must be after start time)
   const endTimeOptions = useMemo(() => {
     if (!startTime) return [];
     const startIndex = timeSlots.indexOf(startTime);
+    if (startIndex < 0) return [];
     return timeSlots.slice(startIndex + 1);
   }, [startTime, timeSlots]);
 
+  const selectedTimesAreBookable = Boolean(
+    startTime &&
+      endTime &&
+      timeSlots.includes(startTime) &&
+      endTimeOptions.includes(endTime)
+  );
+  const selectionHasExpired = Boolean(
+    startTime &&
+      (!timeSlots.includes(startTime) ||
+        (endTime && !endTimeOptions.includes(endTime)))
+  );
+
+  const totalPrice = useMemo(() => {
+    if (!selectedTimesAreBookable || !charger) return 0;
+    return calculateBookingPrice(startTime, endTime, charger.price_per_hour);
+  }, [startTime, endTime, charger, selectedTimesAreBookable]);
+
   const handleBooking = async () => {
-    if (!user?.id || !charger || !dateParam || !startTime || !endTime) {
+    if (
+      !user?.id ||
+      !charger ||
+      !dateParam ||
+      !startTime ||
+      !endTime ||
+      !selectedTimesAreBookable
+    ) {
       setError("Please fill all fields");
       return;
     }
@@ -72,8 +98,18 @@ export default function BookChargerPage({ params }: PageProps) {
       toast.success("Booking request sent! ⚡");
       router.push("/driver/bookings");
 
-    } catch (err: any) {
-      setError(err.data?.error || "Failed to create booking");
+    } catch (err: unknown) {
+      const errorMessage =
+        typeof err === "object" &&
+        err !== null &&
+        "data" in err &&
+        typeof err.data === "object" &&
+        err.data !== null &&
+        "error" in err.data &&
+        typeof err.data.error === "string"
+          ? err.data.error
+          : "Failed to create booking";
+      setError(errorMessage);
     }
   };
 
@@ -103,6 +139,7 @@ export default function BookChargerPage({ params }: PageProps) {
       day: "numeric",
       month: "long",
       year: "numeric",
+      timeZone: BOOKING_TIME_ZONE,
     })
     : "";
 
@@ -184,6 +221,20 @@ export default function BookChargerPage({ params }: PageProps) {
               </div>
 
               {/* Time Selection */}
+              {timeSlots.length < 2 && (
+                <div className="mb-4 rounded-lg border border-yellow-200 bg-yellow-50 p-3">
+                  <Typography variant="para" className="text-yellow-800">
+                    No future booking hours are available for this date. Please choose another date.
+                  </Typography>
+                </div>
+              )}
+              {selectionHasExpired && (
+                <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3">
+                  <Typography variant="para" className="text-red-700">
+                    The selected time is no longer available. Please choose another slot.
+                  </Typography>
+                </div>
+              )}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                 {/* Start Time */}
                 <div>
@@ -229,7 +280,7 @@ export default function BookChargerPage({ params }: PageProps) {
               </div>
 
               {/* Price Summary */}
-              {startTime && endTime && (
+              {selectedTimesAreBookable && (
                 <div className="bg-[#f5f9f0] rounded-xl p-4 mb-6">
                   <div className="flex justify-between items-center mb-2">
                     <Typography variant="para" className="text-black-600">
@@ -269,6 +320,7 @@ export default function BookChargerPage({ params }: PageProps) {
                 variant="lg"
                 className={`w-full ${isBooking ? "opacity-70 cursor-not-allowed" : ""}`}
                 onClick={handleBooking}
+                disabled={isBooking || !selectedTimesAreBookable}
                 icon={isBooking ? <Spinner size="sm" color="#101010" /> : undefined}
                 iconPosition="left"
               />

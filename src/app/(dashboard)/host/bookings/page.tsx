@@ -28,7 +28,11 @@ export default function HostBookingsPage() {
 
   const { data: bookings, isLoading, isError, refetch } = useGetHostBookingsQuery(
     user?.id || "",
-    { skip: !user?.id }
+    {
+      skip: !user?.id,
+      pollingInterval: 60_000,
+      refetchOnMountOrArgChange: true,
+    }
   );
 
   const [acceptBooking] = useAcceptBookingMutation();

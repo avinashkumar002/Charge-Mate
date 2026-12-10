@@ -34,7 +34,11 @@ export default function HostDashboard() {
   // Live booking stats via RTK Query (auto-updates via Realtime)
 const { data: bookings } = useGetHostBookingsQuery(
   user?.id || "",
-  { skip: !user?.id }
+  {
+    skip: !user?.id,
+    pollingInterval: 60_000,
+    refetchOnMountOrArgChange: true,
+  }
 );
 
 const pendingCount = bookings?.filter((b) => b.status === "pending").length || 0;

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma/client";
 import { getAuthUser, unauthorizedResponse, forbiddenResponse } from "@/lib/auth/protectApi";
+import { completeExpiredBookings } from "@/lib/bookings/completeExpiredBookings";
 
 // GET - Fetch bookings for a host's chargers
 export async function GET(request: NextRequest) {
@@ -18,7 +20,9 @@ export async function GET(request: NextRequest) {
       return forbiddenResponse("You can only view your own charger bookings");
     }
 
-    const where: any = {
+    await completeExpiredBookings();
+
+    const where: Prisma.BookingWhereInput = {
       charger: {
         host_id: authUser.id,
       },

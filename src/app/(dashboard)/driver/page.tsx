@@ -15,7 +15,11 @@ export default function DriverDashboard() {
 
   const { data: bookings, isLoading: isLoadingBookings } = useGetDriverBookingsQuery(
     user?.id || "",
-    { skip: !user?.id }
+    {
+      skip: !user?.id,
+      pollingInterval: 60_000,
+      refetchOnMountOrArgChange: true,
+    }
   );
 
   // Calculate stats

@@ -31,6 +31,7 @@ import FaqList from "@/components/molecules/Faq/FaqList";
 
 import AnimatedCarSection from "@/components/molecules/AnimatedCarSection";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import AuthAwareActions from "@/components/AuthAwareActions/AuthAwareActions";
 
 import useScrollTo from "@/hooks/useScrollTo";
 
@@ -229,41 +230,42 @@ const WaitlistPage: FC = () => {
                             </div>
 
                             {/* CTAs */}
-                            <div className="flex flex-col sm:flex-row gap-3 md:gap-4">
-                                <div className="w-full sm:w-auto">
-                                    <Link href="/signup?role=host">
-                                        <Button
-                                            text="Join as Host"
-                                            variant="lg"
-                                            bg="#365314"
-                                            color="#FFFFFF"
-                                            hoverBg="#101010"
-                                            boxShadow="1px 2px 24px 0px #13245733"
-                                            className="w-full"
-                                        />
-                                    </Link>
+                            <AuthAwareActions className="flex flex-col gap-3 md:gap-4">
+                                <div className="flex flex-col sm:flex-row gap-3 md:gap-4">
+                                    <div className="w-full sm:w-auto">
+                                        <Link href="/signup?role=host">
+                                            <Button
+                                                text="Join as Host"
+                                                variant="lg"
+                                                bg="#365314"
+                                                color="#FFFFFF"
+                                                hoverBg="#101010"
+                                                boxShadow="1px 2px 24px 0px #13245733"
+                                                className="w-full"
+                                            />
+                                        </Link>
+                                    </div>
+                                    <div className="w-full sm:w-auto">
+                                        <Link href="/signup?role=driver">
+                                            <Button
+                                                text="Join as Driver"
+                                                variant="lg"
+                                                bg="#d9f99d"
+                                                color="#1a2e05"
+                                                hoverBg="#bef264"
+                                                className="w-full"
+                                            />
+                                        </Link>
+                                    </div>
                                 </div>
-                                <div className="w-full sm:w-auto">
-                                    <Link href="/signup?role=driver">
-                                        <Button
-                                            text="Join as Driver"
-                                            variant="lg"
-                                            bg="#d9f99d"
-                                            color="#1a2e05"
-                                            hoverBg="#bef264"
-                                            className="w-full"
-                                        />
-                                    </Link>
-                                </div>
-                            </div>
 
-                            {/* Login */}
-                            <Typography variant="para" className="text-black-600">
-                                Already have an account?{" "}
-                                <Link href="/login" className="text-[#2C7FFF] hover:underline font-semibold">
-                                    Login here
-                                </Link>
-                            </Typography>
+                                <Typography variant="para" className="text-black-600">
+                                    Already have an account?{" "}
+                                    <Link href="/login" className="text-[#2C7FFF] hover:underline font-semibold">
+                                        Login here
+                                    </Link>
+                                </Typography>
+                            </AuthAwareActions>
                         </div>
 
                         {/* Right — Animated Flow Component */}
@@ -661,7 +663,7 @@ const WaitlistPage: FC = () => {
                                 <h4 className="font-semibold text-[20px] leading-8 md:text-[30px] md:leading-[37.5px] tracking-[1%] text-center text-black-900">
                                     Find your next charging station the smarter way.
                                 </h4>
-                                <div className="d-flex w-full lg:w-auto cursor-pointer">
+                                <AuthAwareActions className="d-flex w-full lg:w-auto cursor-pointer">
                                     <Link href="/signup">
                                         <Button
                                             text="Get Started Now"
@@ -673,7 +675,7 @@ const WaitlistPage: FC = () => {
                                             className="w-full"
                                         />
                                     </Link>
-                                </div>
+                                </AuthAwareActions>
                             </div>
 
                         </div>

@@ -5,6 +5,7 @@ import Typography from "@/components/Typography/Typography";
 import Button from "@/components/Button/Button";
 import AnimateOnScroll from "@/components/AnimateOnScroll/AnimateOnScroll";
 import FaqList from "@/components/molecules/Faq/FaqList";
+import AuthAwareActions from "@/components/AuthAwareActions/AuthAwareActions";
 
 export default function FaqPage() {
   return (
@@ -61,35 +62,37 @@ export default function FaqPage() {
             <Typography variant="para" className="text-black-600 mb-4">
               Ready to get started?
             </Typography>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Link href="/signup?role=driver">
-                <Button
-                  text="Join as Driver"
-                  bg="#d9f99d"
-                  color="#365314"
-                  hoverBg="#bef264"
-                  variant="sm"
-                  className="w-full sm:w-auto"
-                />
-              </Link>
-              <Link href="/signup?role=host">
-                <Button
-                  text="Join as Host"
-                  bg="#FFFFFF"
-                  color="#365314"
-                  hoverBg="#F9F9F9"
-                  variant="sm"
-                  boxShadow="inset 0 0 0 1px #365314"
-                  className="w-full sm:w-auto"
-                />
-              </Link>
-            </div>
-            <Typography variant="chip" className="text-black-400 mt-4">
-              Already have an account?{" "}
-              <Link href="/login" className="text-[#2C7FFF] hover:underline">
-                Login here
-              </Link>
-            </Typography>
+            <AuthAwareActions className="flex flex-col items-center">
+              <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                <Link href="/signup?role=driver">
+                  <Button
+                    text="Join as Driver"
+                    bg="#d9f99d"
+                    color="#365314"
+                    hoverBg="#bef264"
+                    variant="sm"
+                    className="w-full sm:w-auto"
+                  />
+                </Link>
+                <Link href="/signup?role=host">
+                  <Button
+                    text="Join as Host"
+                    bg="#FFFFFF"
+                    color="#365314"
+                    hoverBg="#F9F9F9"
+                    variant="sm"
+                    boxShadow="inset 0 0 0 1px #365314"
+                    className="w-full sm:w-auto"
+                  />
+                </Link>
+              </div>
+              <Typography variant="chip" className="text-black-400 mt-4">
+                Already have an account?{" "}
+                <Link href="/login" className="text-[#2C7FFF] hover:underline">
+                  Login here
+                </Link>
+              </Typography>
+            </AuthAwareActions>
           </AnimateOnScroll>
         </div>
       </Container>

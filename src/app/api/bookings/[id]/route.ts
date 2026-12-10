@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma/client";
 import { getAuthUser, unauthorizedResponse, forbiddenResponse } from "@/lib/auth/protectApi";
+import { completeExpiredBookings } from "@/lib/bookings/completeExpiredBookings";
 
 // GET - Fetch single booking (driver or host only)
 export async function GET(
@@ -12,6 +13,7 @@ export async function GET(
     if (!authUser) return unauthorizedResponse();
 
     const { id } = await context.params;
+    await completeExpiredBookings();
 
     const booking = await prisma.booking.findUnique({
       where: { id },
@@ -30,6 +32,14 @@ export async function GET(
                 name: true,
               },
             },
+          },
+        },
+        review: {
+          select: {
+            id: true,
+            content: true,
+            sentiment: true,
+            created_at: true,
           },
         },
       },
@@ -51,6 +61,12 @@ export async function GET(
       ...booking,
       booking_date: booking.booking_date.toISOString(),
       created_at: booking.created_at.toISOString(),
+      review: booking.review
+        ? {
+            ...booking.review,
+            created_at: booking.review.created_at.toISOString(),
+          }
+        : null,
     };
 
     return NextResponse.json(serializedBooking, { status: 200 });
@@ -125,10 +141,15 @@ export async function PUT(
       { status: 200 }
     );
 
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Update booking error:", error);
 
-    if (error.code === "P2025") {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "P2025"
+    ) {
       return NextResponse.json(
         { error: "Booking not found" },
         { status: 404 }

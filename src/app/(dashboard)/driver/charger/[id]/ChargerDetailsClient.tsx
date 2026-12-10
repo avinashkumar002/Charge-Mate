@@ -8,6 +8,12 @@ import Button from "@/components/Button/Button";
 import { CHARGER_TYPES, POWER_OUTPUTS } from "@/schemas/chargerSchema";
 import type { Charger } from "@/types/charger";
 import LocationMap from "@/components/LocationMap/LocationMap";
+import { useGetChargerReviewsQuery } from "@/store/services/reviewApi";
+import {
+  addDaysToDateKey,
+  BOOKING_TIME_ZONE,
+  getDateKeyInTimeZone,
+} from "@/lib/bookingTime";
 
 interface ChargerDetailsClientProps {
   charger: Charger;
@@ -16,6 +22,12 @@ interface ChargerDetailsClientProps {
 export default function ChargerDetailsClient({ charger }: ChargerDetailsClientProps) {
   const router = useRouter();
   const [selectedDate, setSelectedDate] = useState("");
+  const {
+    data: reviews = [],
+    isLoading: areReviewsLoading,
+    isError: reviewsFailed,
+    refetch: refetchReviews,
+  } = useGetChargerReviewsQuery(charger.id);
 
   const chargerTypeLabel =
     CHARGER_TYPES.find((t) => t.value === charger.charger_type)?.label ||
@@ -28,12 +40,18 @@ export default function ChargerDetailsClient({ charger }: ChargerDetailsClientPr
   // Generate next 7 days for booking
   const getNextDays = () => {
     const days = [];
+    const today = getDateKeyInTimeZone();
     for (let i = 0; i < 7; i++) {
-      const date = new Date();
-      date.setDate(date.getDate() + i);
+      const value = addDaysToDateKey(today, i);
+      const date = new Date(`${value}T12:00:00.000Z`);
       days.push({
-        value: date.toISOString().split("T")[0],
-        label: i === 0 ? "Today" : i === 1 ? "Tomorrow" : date.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }),
+        value,
+        label: i === 0 ? "Today" : i === 1 ? "Tomorrow" : date.toLocaleDateString("en-IN", {
+          weekday: "short",
+          day: "numeric",
+          month: "short",
+          timeZone: BOOKING_TIME_ZONE,
+        }),
       });
     }
     return days;
@@ -128,6 +146,7 @@ export default function ChargerDetailsClient({ charger }: ChargerDetailsClientPr
                   ₹{charger.price_per_hour}/hr
                 </Typography>
               </div>
+
             </div>
 
             {/* Location */}
@@ -168,7 +187,74 @@ export default function ChargerDetailsClient({ charger }: ChargerDetailsClientPr
     )}
   </div>
 </div>
+</div>
+{/* Driver Reviews */}
+<div className="bg-white rounded-2xl p-6 md:p-8 border border-[#E5E5E5]">
+  <div className="flex items-center justify-between gap-3 mb-5">
+    <Typography variant="h4" weight={600} className="text-black-900">
+      Driver Reviews
+    </Typography>
+    <span className="text-sm text-black-500">
+      {reviews.length} {reviews.length === 1 ? "review" : "reviews"}
+    </span>
+  </div>
+
+  {areReviewsLoading ? (
+    <div className="flex justify-center py-6">
+      <span className="text-sm text-black-500">Loading reviews...</span>
+    </div>
+  ) : reviewsFailed ? (
+    <div className="text-center py-5">
+      <Typography variant="para" className="text-black-600 mb-2">
+        Reviews could not be loaded.
+      </Typography>
+      <button
+        type="button"
+        onClick={() => refetchReviews()}
+        className="text-sm font-medium text-[#365314] hover:underline"
+      >
+        Try again
+      </button>
+    </div>
+  ) : reviews.length === 0 ? (
+    <Typography variant="para" className="text-black-500">
+      No reviews yet. Complete a charging session to share your experience.
+    </Typography>
+  ) : (
+    <div className="divide-y divide-[#E5E5E5]">
+      {reviews.map((review) => (
+        <article key={review.id} className="py-5 first:pt-0 last:pb-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <Typography variant="para" weight={600} className="text-black-900">
+              {review.driver.name}
+            </Typography>
+            <div className="flex items-center gap-2">
+              <span
+                className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${
+                  review.sentiment === "positive"
+                    ? "bg-green-100 text-green-700"
+                    : "bg-red-100 text-red-700"
+                }`}
+              >
+                {review.sentiment}
+              </span>
+              <time className="text-xs text-black-500">
+                {new Date(review.created_at).toLocaleDateString("en-IN", {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                })}
+              </time>
+            </div>
           </div>
+          <Typography variant="para" className="text-black-700 whitespace-pre-wrap">
+            {review.content}
+          </Typography>
+        </article>
+      ))}
+    </div>
+  )}
+</div>
         </div>
 
         {/* Booking Sidebar */}

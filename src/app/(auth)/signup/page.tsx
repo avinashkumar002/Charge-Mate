@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -15,15 +15,23 @@ import { supabase } from "@/lib/supabase/client";
 import Spinner from "@/components/Spinner/Spinner";
 import { useAppDispatch } from "@/store/hooks";
 import { setUser } from "@/store/slices/authSlice";
+import { useAuth } from "@/hooks/useAuth";
 
 function SignupForm() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const dispatch = useAppDispatch();
+    const { user, isAuthenticated, loading: authLoading } = useAuth();
     const roleFromUrl = searchParams.get("role") as "driver" | "host" | null;
 
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState("");
+
+    useEffect(() => {
+        if (!authLoading && isAuthenticated && user) {
+            router.replace(user.role === "host" ? "/host" : "/driver");
+        }
+    }, [authLoading, isAuthenticated, router, user]);
 
     const {
         register,
@@ -86,6 +94,14 @@ function SignupForm() {
             setIsLoading(false);
         }
     };
+
+    if (authLoading || (isAuthenticated && user)) {
+        return (
+            <div className="min-h-screen flex items-center justify-center">
+                <Spinner size="lg" color="#365314" />
+            </div>
+        );
+    }
 
     return (
         <div className="max-w-md mx-auto">

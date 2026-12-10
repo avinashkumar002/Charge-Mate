@@ -24,7 +24,11 @@ export default function MyBookingsPage() {
 
   const { data: bookings, isLoading, isError, refetch } = useGetDriverBookingsQuery(
   user?.id || "",
-  { skip: !user?.id }
+  {
+    skip: !user?.id,
+    pollingInterval: 60_000,
+    refetchOnMountOrArgChange: true,
+  }
 );
 
   const [cancelBooking] = useCancelBookingMutation();

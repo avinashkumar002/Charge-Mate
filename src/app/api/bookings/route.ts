@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import { ZodError } from "zod";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma/client";
 import { bookingSchema } from "@/schemas/bookingSchema";
 import { getAuthUser, unauthorizedResponse, forbiddenResponse } from "@/lib/auth/protectApi";
+import {
+  getTimeInMinutes,
+  isBookingStartInFuture,
+} from "@/lib/bookingTime";
+import { completeExpiredBookings } from "@/lib/bookings/completeExpiredBookings";
 
 // POST - Create new booking (driver only)
 export async function POST(request: NextRequest) {
@@ -15,6 +22,13 @@ export async function POST(request: NextRequest) {
 
     const { charger_id, booking_date, start_time, end_time } = validatedData;
     const total_price = body.total_price;
+
+    if (!isBookingStartInFuture(booking_date, start_time)) {
+      return NextResponse.json(
+        { error: "The selected start time has already passed in India time" },
+        { status: 400 }
+      );
+    }
 
     // Check if charger exists and is active
     const charger = await prisma.charger.findUnique({
@@ -31,6 +45,25 @@ export async function POST(request: NextRequest) {
     if (charger.status !== "active") {
       return NextResponse.json(
         { error: "Charger is not available" },
+        { status: 400 }
+      );
+    }
+
+    const startMinutes = getTimeInMinutes(start_time);
+    const endMinutes = getTimeInMinutes(end_time);
+    const availableStartMinutes = getTimeInMinutes(charger.available_start);
+    const availableEndMinutes = getTimeInMinutes(charger.available_end);
+
+    if (
+      startMinutes === null ||
+      endMinutes === null ||
+      availableStartMinutes === null ||
+      availableEndMinutes === null ||
+      startMinutes < availableStartMinutes ||
+      endMinutes > availableEndMinutes
+    ) {
+      return NextResponse.json(
+        { error: "The selected time is outside this charger's availability" },
         { status: 400 }
       );
     }
@@ -105,12 +138,12 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     );
 
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Create booking error:", error);
 
-    if (error.name === "ZodError") {
+    if (error instanceof ZodError) {
       return NextResponse.json(
-        { error: "Invalid booking data", details: error.errors },
+        { error: "Invalid booking data", details: error.issues },
         { status: 400 }
       );
     }
@@ -137,7 +170,9 @@ export async function GET(request: NextRequest) {
       return forbiddenResponse("You can only view your own bookings");
     }
 
-    const where: any = { driver_id: authUser.id };
+    await completeExpiredBookings();
+
+    const where: Prisma.BookingWhereInput = { driver_id: authUser.id };
 
     if (status) {
       where.status = status;

@@ -9,9 +9,9 @@ export const BOOKING_STATUS = {
 
 export const bookingSchema = z.object({
   charger_id: z.string().min(1, "Charger is required"),
-  booking_date: z.string().min(1, "Date is required"),
-  start_time: z.string().min(1, "Start time is required"),
-  end_time: z.string().min(1, "End time is required"),
+  booking_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Select a valid date"),
+  start_time: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/, "Select a valid start time"),
+  end_time: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/, "Select a valid end time"),
 }).refine(
   (data) => {
     // Validate end time is after start time
